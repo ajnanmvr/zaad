@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
-import { FiArrowUpRight, FiClock, FiFilter, FiList, FiPlus, FiSearch, FiSliders, FiX } from "react-icons/fi";
+import { FiArrowUpRight, FiChevronDown, FiClock, FiFilter, FiList, FiPlus, FiRefreshCw, FiSearch, FiSliders, FiX } from "react-icons/fi";
 
 import { TPagination } from "@/types/types";
 
@@ -25,8 +25,10 @@ type EntityListingShellProps = {
   hasData: boolean;
   children: ReactNode;
   pagination?: TPagination;
-  onPrevPage?: () => void;
-  onNextPage?: () => void;
+  /** Number of rows currently loaded (all pages so far). */
+  loadedCount?: number;
+  onLoadMore?: () => void;
+  isLoadingMore?: boolean;
   addEntityHref?: string;
   addEntityLabel?: string;
   pageSize?: number;
@@ -53,8 +55,9 @@ function EntityListingShell({
   hasData,
   children,
   pagination,
-  onPrevPage,
-  onNextPage,
+  loadedCount,
+  onLoadMore,
+  isLoadingMore,
   addEntityHref,
   addEntityLabel,
   pageSize,
@@ -63,6 +66,7 @@ function EntityListingShell({
   headerActions,
   compactHeaderControls,
 }: EntityListingShellProps) {
+  const hasMore = Boolean(pagination && pagination.page < pagination.totalPages);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [draftPageSize, setDraftPageSize] = useState<number>(pageSize || 10);
   const [draftSortBy, setDraftSortBy] = useState<EntitySort>(sortBy);
@@ -362,29 +366,24 @@ function EntityListingShell({
             </div>
           )}
 
-          {pagination && onPrevPage && onNextPage && (
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                Page {pagination.page} of {pagination.totalPages}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onPrevPage}
-                  disabled={pagination.page <= 1}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  onClick={onNextPage}
-                  disabled={pagination.page >= pagination.totalPages}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700"
-                >
-                  Next
-                </button>
-              </div>
+          {pagination && onLoadMore && (hasMore || isLoadingMore) && (
+            <div className="mt-6 flex items-center justify-between gap-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                {loadedCount ?? 0} of {pagination.total} loaded
+              </span>
+              <button
+                type="button"
+                onClick={onLoadMore}
+                disabled={isLoadingMore || !hasMore}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                {isLoadingMore ? (
+                  <FiRefreshCw className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <FiChevronDown className="h-3.5 w-3.5" />
+                )}
+                {isLoadingMore ? "Loading..." : "Load More"}
+              </button>
             </div>
           )}
         </div>

@@ -103,6 +103,33 @@ export default function JobCategoryTitleFields({
   return (
     <>
       <div>
+        <label className={labelClass}>Job type</label>
+        <div className="grid grid-cols-2 gap-1.5">
+          {JOB_CATEGORIES.map((item) => {
+            const selected = category === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => onCategoryChange(item.value)}
+                className={clsx(
+                  "flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-sm font-bold transition",
+                  selected
+                    ? "border-transparent bg-cyan-600 text-white shadow"
+                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200",
+                )}
+              >
+                {categoryIcon[item.value]}
+                {item.label}
+                <span className={clsx("text-[10px] font-semibold", selected ? "text-white/80" : "text-slate-400")}>
+                  {item.code}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div>
         <label className={labelClass}>Title</label>
         <div className="relative">
           <input
@@ -147,65 +174,34 @@ export default function JobCategoryTitleFields({
           )}
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className={labelClass}>Job type</label>
-          <div className="grid grid-cols-2 gap-1.5">
-            {JOB_CATEGORIES.map((item) => {
-              const selected = category === item.value;
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => onCategoryChange(item.value)}
-                  className={clsx(
-                    "flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-sm font-bold transition",
-                    selected
-                      ? "border-transparent bg-cyan-600 text-white shadow"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200",
-                  )}
-                >
-                  {categoryIcon[item.value]}
-                  {item.label}
-                  <span className={clsx("text-[10px] font-semibold", selected ? "text-white/80" : "text-slate-400")}>
-                    {item.code}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+      <div>
+        <div className="mb-1.5 flex items-center justify-between">
+          <label className="block text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
+            Job ID
+          </label>
+          {jobId && (
+            <button
+              type="button"
+              onClick={() => onJobIdChange("")}
+              className="inline-flex items-center gap-1 text-xs font-bold text-cyan-600 hover:text-cyan-700"
+            >
+              <FiRotateCcw className="h-3 w-3" /> Use generated ID
+            </button>
+          )}
         </div>
-
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label className="block text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
-              Job ID
-            </label>
-            {jobId && (
-              <button
-                type="button"
-                onClick={() => onJobIdChange("")}
-                className="inline-flex items-center gap-1 text-xs font-bold text-cyan-600 hover:text-cyan-700"
-              >
-                <FiRotateCcw className="h-3 w-3" /> Use generated ID
-              </button>
-            )}
-          </div>
-          <input
-            value={jobIdValue}
-            onChange={(e) => onJobIdChange(e.target.value.toUpperCase())}
-            disabled={!category && !jobId}
-            className={clsx(inputClass, "font-mono tracking-wide")}
-            placeholder="Pick a job type to generate the ID"
-            autoComplete="off"
-          />
-          <p className="mt-1.5 text-xs text-slate-500">
-            {jobId
-              ? "Custom Job ID. It must be unique."
-              : "Generated automatically (ZD-year-TL/VS-number). Edit it to use your own ID."}
-          </p>
-        </div>
-
+        <input
+          value={jobIdValue}
+          onChange={(e) => onJobIdChange(e.target.value.toUpperCase())}
+          disabled={!category && !jobId}
+          className={clsx(inputClass, "font-mono tracking-wide")}
+          placeholder="Pick a job type to generate the ID"
+          autoComplete="off"
+        />
+        <p className="mt-1.5 text-xs text-slate-500">
+          {jobId
+            ? "Custom Job ID. It must be unique."
+            : "Generated automatically (ZD-year-TL/VS-number). Edit it to use your own ID."}
+        </p>
       </div>
     </>
   );

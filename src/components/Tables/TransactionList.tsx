@@ -1547,6 +1547,7 @@ const TransactionList = ({
                                     className="w-fit text-xs font-medium text-violet-600 hover:underline dark:text-violet-400"
                                   >
                                     Job ID: {record.jobId}
+                                    {record.jobTitle ? ` · ${record.jobTitle}` : ""}
                                   </Link>
                                 )}
                                 {Number(record?.version || 0) > 0 && (

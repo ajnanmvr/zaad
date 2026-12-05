@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
+import { useAccumulatedRows } from "@/hooks/useAccumulatedRows";
 import { TEntityListItem, TPagination } from "@/types/types";
 import formatDate from "@/utils/formatDate";
 import { exportRowsCsv, exportRowsExcel, exportRowsPdf } from "@/utils/exportTableData";
@@ -19,6 +20,7 @@ type EntitySort = "newest" | "oldest" | "name-asc" | "name-desc";
 function EmployeeList({
   employees,
   isLoading,
+  isFetching,
   pagination,
   onPageChange,
   pageSize,
@@ -36,6 +38,8 @@ function EmployeeList({
 }: {
   employees: TEntityListItem[] | null | undefined;
   isLoading?: boolean;
+  /** True while any page request is in flight; drives the Load More spinner. */
+  isFetching?: boolean;
   pagination?: TPagination;
   onPageChange?: (page: number) => void;
   pageSize?: number;
@@ -89,7 +93,12 @@ function EmployeeList({
     }
   };
 
-  const list = useMemo(() => employees ?? [], [employees]);
+  // Backend-paginated parents hand us one page at a time; keep the loaded pages for "Load More".
+  const accumulatedEmployees = useAccumulatedRows(employees, pagination);
+  const list = useMemo(
+    () => (pagination ? accumulatedEmployees : (employees ?? [])),
+    [pagination, accumulatedEmployees, employees],
+  );
 
   const filteredEmployees = useMemo(() => {
     if (isBackendFiltered) {
@@ -206,16 +215,13 @@ function EmployeeList({
         emptyDescription="Try a broader search or switch filters to see more results."
         hasData={filteredEmployees.length > 0}
         pagination={pagination}
-        onPrevPage={
-          pagination && onPageChange
-            ? () => onPageChange(Math.max(pagination.page - 1, 1))
-            : undefined
-        }
-        onNextPage={
+        loadedCount={filteredEmployees.length}
+        onLoadMore={
           pagination && onPageChange
             ? () => onPageChange(pagination.page + 1)
             : undefined
         }
+        isLoadingMore={Boolean(isFetching) && !isLoading}
         pageSize={pageSize}
         onPageSizeChange={onPageSizeChange}
         compactHeaderControls

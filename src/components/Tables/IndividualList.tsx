@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import toast from "react-hot-toast";
 
 import { fetchIndividuals } from "@/libs/queries";
 import { PAGINATION } from "@/config/pagination";
+import { useAccumulatedRows } from "@/hooks/useAccumulatedRows";
 import { TEntityListItem, TPaginatedResponse } from "@/types/types";
 import formatDate from "@/utils/formatDate";
 import { exportRowsCsv, exportRowsExcel, exportRowsPdf } from "@/utils/exportTableData";
@@ -44,13 +45,15 @@ function IndividualList() {
     setSelectedIds([]);
   }, [search, sortBy, createdWithinDays, showDeleted]);
 
-  const { data, isLoading } = useQuery<TPaginatedResponse<TEntityListItem>>({
+  const { data, isLoading, isFetching } = useQuery<TPaginatedResponse<TEntityListItem>>({
     queryKey: ["individuals", page, limit, search, sortBy, createdWithinDays, showDeleted],
     queryFn: () => fetchIndividuals(page, limit, { search, sortBy, createdWithinDays, deleted: showDeleted }),
+    // Keep loaded rows on screen while the next "Load More" page is fetched.
+    placeholderData: keepPreviousData,
   });
 
-  const individuals = data?.data || [];
   const pagination = data?.pagination;
+  const individuals = useAccumulatedRows(data?.data, pagination);
 
   const allSelected =
     individuals.length > 0 &&
@@ -116,8 +119,9 @@ function IndividualList() {
         emptyDescription="Try a broader search or switch filters to see more results."
         hasData={individuals.length > 0}
         pagination={pagination}
-        onPrevPage={() => setPage((prev) => Math.max(prev - 1, 1))}
-        onNextPage={() => setPage((prev) => prev + 1)}
+        loadedCount={individuals.length}
+        onLoadMore={() => setPage((prev) => prev + 1)}
+        isLoadingMore={isFetching && !isLoading}
         pageSize={limit}
         onPageSizeChange={(value) => {
           setLimit(value);

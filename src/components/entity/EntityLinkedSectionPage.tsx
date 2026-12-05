@@ -9,7 +9,7 @@ import SOAModal from "@/components/Modals/SOAModal";
 import { hasPermission } from "@/auth/permissions";
 import { useUserContext } from "@/contexts/UserContext";
 import { TEntityListItem, TPaginatedResponse } from "@/types/types";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -74,7 +74,11 @@ export default function EntityLinkedSectionPage({
   const entityName = String(entityData?.name || `${titleCase(entityType)} ${id}`);
   const profileHref = `/${entityType}/${id}/details`;
 
-  const { data: employeesByCompanyRes, isLoading: employeesLoading } = useQuery<
+  const {
+    data: employeesByCompanyRes,
+    isLoading: employeesLoading,
+    isFetching: employeesFetching,
+  } = useQuery<
     TPaginatedResponse<TEntityListItem>
   >({
     queryKey: [
@@ -103,6 +107,8 @@ export default function EntityLinkedSectionPage({
       return response.data;
     },
     enabled: section === "employees" && entityType === "company",
+    // Keep loaded rows on screen while the next "Load More" page is fetched.
+    placeholderData: keepPreviousData,
   });
 
   const pageTitle =
@@ -176,6 +182,7 @@ export default function EntityLinkedSectionPage({
         <EmployeeList
           employees={employeesByCompanyRes?.data}
           isLoading={employeesLoading}
+          isFetching={employeesFetching}
           pagination={employeesByCompanyRes?.pagination}
           onPageChange={setEmployeePage}
           pageSize={employeePageSize}

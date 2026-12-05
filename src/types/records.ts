@@ -23,6 +23,7 @@ type TRecordBase = {
     | "office_records";
   transferGroupId?: string;
   jobId?: string;
+  jobTitle?: string;
 };
 
 export type TRecordData = TRecordBase & {
