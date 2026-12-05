@@ -1,5 +1,19 @@
 import { format } from "date-fns-tz";
 import { DUBAI_TIME_ZONE } from "@/utils/dubaiTime";
+import Jobs from "@/models/jobs";
+
+// Records only store `jobId`; look up the matching job titles in one query and add `jobTitle`.
+export async function attachJobTitles<T extends { jobId?: string }>(
+  items: T[],
+): Promise<Array<T & { jobTitle: string }>> {
+  const jobIds = Array.from(new Set(items.map((item) => item.jobId).filter(Boolean))) as string[];
+  const titleByJobId = new Map<string, string>();
+  if (jobIds.length) {
+    const jobs = await Jobs.find({ jobId: { $in: jobIds }, published: true }, "jobId title").lean();
+    jobs.forEach((job: any) => titleByJobId.set(job.jobId, job.title));
+  }
+  return items.map((item) => ({ ...item, jobTitle: (item.jobId && titleByJobId.get(item.jobId)) || "" }));
+}
 
 export const PAYMENT_POPULATE_FIELDS = [
   "createdBy",

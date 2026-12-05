@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
 import { PAGINATION } from "@/config/pagination";
+import { useAccumulatedRows } from "@/hooks/useAccumulatedRows";
 import { fetchCompanies } from "@/libs/queries";
 import { TEntityListItem, TPaginatedResponse } from "@/types/types";
 import formatDate from "@/utils/formatDate";
@@ -46,13 +47,16 @@ function CompanyList() {
     data: companiesResponse,
     isLoading: companyLoading,
     isError: companyError,
+    isFetching: companyFetching,
   } = useQuery<TPaginatedResponse<TEntityListItem>>({
     queryKey: ["companies", page, limit, search, sortBy, createdWithinDays, showDeleted],
     queryFn: () => fetchCompanies(page, limit, { search, sortBy, createdWithinDays, deleted: showDeleted }),
+    // Keep loaded rows on screen while the next "Load More" page is fetched.
+    placeholderData: keepPreviousData,
   });
 
-  const companies = companiesResponse?.data || [];
   const pagination = companiesResponse?.pagination;
+  const companies = useAccumulatedRows(companiesResponse?.data, pagination);
 
   if (companyError) {
     toast.error("Failed to fetch companies");
@@ -120,8 +124,9 @@ function CompanyList() {
       emptyDescription="Try a broader search or switch filters to see more results."
       hasData={companies.length > 0}
       pagination={pagination}
-      onPrevPage={() => setPage((prev) => Math.max(prev - 1, 1))}
-      onNextPage={() => setPage((prev) => prev + 1)}
+      loadedCount={companies.length}
+      onLoadMore={() => setPage((prev) => prev + 1)}
+      isLoadingMore={companyFetching && !companyLoading}
       pageSize={limit}
       onPageSizeChange={(value) => {
         setLimit(value);

@@ -1,7 +1,7 @@
 "use client";
 
 import calculateStatus from "@/utils/calculateStatus";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
@@ -267,6 +267,8 @@ export default function EntitySectionPage({
       return data;
     },
     enabled: section === "employees" && entityType === "company",
+    // Keep loaded rows on screen while the next "Load More" page is fetched.
+    placeholderData: keepPreviousData,
   });
   const [documentDraft, setDocumentDraft] = useState({
     category: "" as "" | "visa" | "license" | "other",

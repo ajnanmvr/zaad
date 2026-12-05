@@ -1,4 +1,4 @@
-import { getRecordClient, mapRecordListItem, PAYMENT_POPULATE_FIELDS } from "@/app/api/payment/utils";
+import { attachJobTitles, getRecordClient, mapRecordListItem, PAYMENT_POPULATE_FIELDS } from "@/app/api/payment/utils";
 import { isAdminRoleName } from "@/auth/roleConstants";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { DUBAI_TIME_ZONE, getDubaiCurrentYearMonth, getDubaiMonthRange } from "@/utils/dubaiTime";
@@ -1155,7 +1155,9 @@ export async function listPaymentRecords(input: {
   }
 
   const hasMore = isAll ? false : records.length > contentPerSection;
-  const transformedData = (isAll ? records : records.slice(0, contentPerSection)).map(mapRecordListItem);
+  const transformedData = await attachJobTitles(
+    (isAll ? records : records.slice(0, contentPerSection)).map(mapRecordListItem),
+  );
 
   return { count: transformedData.length, hasMore, records: transformedData };
 }
@@ -1292,7 +1294,7 @@ export async function listSelfPayments(pageNumber: number) {
   }
 
   const hasMore = records.length > contentPerSection;
-  const transformedData = records.slice(0, contentPerSection).map(mapRecordListItem);
+  const transformedData = await attachJobTitles(records.slice(0, contentPerSection).map(mapRecordListItem));
   const allRecords = (await findRecords(query)) as PaymentTotalRecord[];
   const totals = buildTotals(allRecords);
 
@@ -1847,7 +1849,7 @@ export async function listPaymentBin(input: {
   });
 
   const hasMore = records.length > CONTENT_PER_SECTION;
-  const transformedData = records.slice(0, CONTENT_PER_SECTION).map(mapRecordListItem);
+  const transformedData = await attachJobTitles(records.slice(0, CONTENT_PER_SECTION).map(mapRecordListItem));
 
   return {
     count: transformedData.length,
@@ -1898,8 +1900,8 @@ export async function listCompanyPaymentRecords(
   }
 
   const hasMore = isAll ? false : records.length > pageSize;
-  const transformedData = (isAll ? records : records.slice(0, pageSize)).map(
-    mapRecordListItem,
+  const transformedData = await attachJobTitles(
+    (isAll ? records : records.slice(0, pageSize)).map(mapRecordListItem),
   );
   const totals = await getCompanyScopedEntityTotals(
     companyId,
@@ -1950,8 +1952,8 @@ export async function listEmployeePaymentRecords(
   }
 
   const hasMore = isAll ? false : records.length > pageSize;
-  const transformedData = (isAll ? records : records.slice(0, pageSize)).map(
-    mapRecordListItem,
+  const transformedData = await attachJobTitles(
+    (isAll ? records : records.slice(0, pageSize)).map(mapRecordListItem),
   );
   const totals = await getEntityTotals(employeeId);
 
@@ -1998,8 +2000,8 @@ export async function listIndividualPaymentRecords(
   }
 
   const hasMore = isAll ? false : records.length > pageSize;
-  const transformedData = (isAll ? records : records.slice(0, pageSize)).map(
-    mapRecordListItem,
+  const transformedData = await attachJobTitles(
+    (isAll ? records : records.slice(0, pageSize)).map(mapRecordListItem),
   );
   const totals = await getEntityTotals(employeeId);
 

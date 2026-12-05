@@ -359,14 +359,18 @@ export default function JobDetailPage() {
 
               <div className="flex flex-col gap-2 lg:items-end">
                 <div className="flex flex-wrap gap-2">
-                  {canCreate && (
-                    <Link
-                      href={`/accounts/add-record?type=income&jobId=${encodeURIComponent(job.jobId)}${job.client ? `&lockEntityId=${job.client.id}&lockEntityType=${job.client.type}&lockEntityName=${encodeURIComponent(job.client.name)}` : ""}`}
-                      className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 px-3 py-1.5 text-sm font-bold text-white shadow-sm hover:bg-cyan-700"
-                    >
-                      <FiPlus /> Add record
-                    </Link>
-                  )}
+                  {canCreate &&
+                    (["income", "expense"] as const).map((recordType) => (
+                      <Link
+                        key={recordType}
+                        href={`/accounts/add-record?type=${recordType}&jobId=${encodeURIComponent(job.jobId)}${job.client ? `&lockEntityId=${job.client.id}&lockEntityType=${job.client.type}&lockEntityName=${encodeURIComponent(job.client.name)}` : ""}`}
+                        className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-bold text-white shadow-sm ${
+                          recordType === "income" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"
+                        }`}
+                      >
+                        <FiPlus /> {recordType === "income" ? "Add income" : "Add expense"}
+                      </Link>
+                    ))}
                   <button
                     type="button"
                     onClick={convertToInvoice}
@@ -411,7 +415,7 @@ export default function JobDetailPage() {
                 </div>
               </div>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-5">
               <div className="flex items-center justify-between gap-2 rounded-xl border-l-4 border-emerald-500 bg-emerald-500/10 px-3.5 py-2.5">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Income</p>
                 <p className="text-lg font-black tabular-nums text-emerald-600 dark:text-emerald-400">{money(t.totalIncome)}</p>
@@ -419,6 +423,10 @@ export default function JobDetailPage() {
               <div className="flex items-center justify-between gap-2 rounded-xl border-l-4 border-rose-500 bg-rose-500/10 px-3.5 py-2.5">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">Expense</p>
                 <p className="text-lg font-black tabular-nums text-rose-600 dark:text-rose-400">{money(totalDue)}</p>
+              </div>
+              <div className="flex items-center justify-between gap-2 rounded-xl border-l-4 border-sky-500 bg-sky-500/10 px-3.5 py-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">Service Fee</p>
+                <p className="text-lg font-black tabular-nums text-sky-600 dark:text-sky-400">{money(t.totalServiceFee)}</p>
               </div>
               <div
                 className={`flex items-center justify-between gap-2 rounded-xl border-l-4 px-3.5 py-2.5 ${

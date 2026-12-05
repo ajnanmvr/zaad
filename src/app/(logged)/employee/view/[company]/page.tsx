@@ -27,7 +27,7 @@ const TablesPage = () => {
     setPage(PAGINATION.DEFAULT_PAGE);
   }, [search, sortBy, createdWithinDays]);
 
-  const { data, isLoading } = useQuery<{ data: TEntityListItem[]; pagination: TPagination }>({
+  const { data, isLoading, isFetching } = useQuery<{ data: TEntityListItem[]; pagination: TPagination }>({
     queryKey: ["company-employees", params.company, page, search, sortBy, createdWithinDays],
     queryFn: async () => {
       const queryParams = new URLSearchParams({
@@ -55,6 +55,7 @@ const TablesPage = () => {
           addEntityHref={`/employee/register/${params.company}`}
           addEntityLabel="Add Employee"
           isLoading={isLoading}
+          isFetching={isFetching}
           searchValue={searchInput}
           onSearchChange={setSearchInput}
           sortBy={sortBy}

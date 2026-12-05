@@ -3,7 +3,7 @@ import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 
 import { TEntityListItem, TPaginatedResponse } from "@/types/types";
 import EmployeeList from "@/components/Tables/EmployeeList";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchEmployees } from "@/libs/queries";
 import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
@@ -30,9 +30,11 @@ const TablesPage = () => {
     setPage(PAGINATION.DEFAULT_PAGE);
   }, [search, sortBy, createdWithinDays, showDeleted]);
 
-  const { data: employeesResponse, isLoading: employeeLoading, isError: employeeError } = useQuery<TPaginatedResponse<TEntityListItem>>({
+  const { data: employeesResponse, isLoading: employeeLoading, isFetching: employeeFetching, isError: employeeError } = useQuery<TPaginatedResponse<TEntityListItem>>({
     queryKey: ["employees", page, limit, search, sortBy, createdWithinDays, showDeleted],
     queryFn: () => fetchEmployees(page, limit, { search, sortBy, createdWithinDays, deleted: showDeleted }),
+    // Keep loaded rows on screen while the next "Load More" page is fetched.
+    placeholderData: keepPreviousData,
   });
 
   const employees = employeesResponse?.data;
@@ -47,6 +49,7 @@ const TablesPage = () => {
         <EmployeeList
           employees={employees}
           isLoading={employeeLoading}
+          isFetching={employeeFetching}
           pagination={pagination}
           onPageChange={setPage}
           pageSize={limit}
