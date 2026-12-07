@@ -19,12 +19,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { hasPermission } from "@/auth/permissions";
+import type { PickedEntity } from "@/components/common/EntitySearchPicker";
 import toast from "react-hot-toast";
+import AssignJobModal from "@/components/Modals/AssignJobModal";
 import AdminRefreshButton from "@/components/common/AdminRefreshButton";
 import {
   FiArrowDownLeft,
   FiArrowRight,
   FiArrowUpRight,
+  FiBriefcase,
   FiChevronDown,
   FiFileText,
   FiInfo,
@@ -360,6 +363,7 @@ const TransactionList = ({
   const [isSortOpen, setSortOpen] = useState(false);
   const [pageSize, setPageSize] = useState(25);
   const [selectedRecordIds, setSelectedRecordIds] = useState<string[]>([]);
+  const [isAssignJobModalOpen, setAssignJobModalOpen] = useState(false);
   const [entityRecordsType, setEntityRecordsType] = useState<
     "company" | "employees" | "both"
   >("company");
@@ -510,6 +514,23 @@ const TransactionList = ({
 
   const isInnerEntityRecords =
     embedded && Boolean(lockEntityType) && Boolean(lockEntityId);
+  const assignmentEntity: PickedEntity | null =
+    lockEntityId &&
+    (lockEntityType === "company" ||
+      lockEntityType === "employee" ||
+      lockEntityType === "individual")
+      ? {
+          id: lockEntityId,
+          name: lockEntityName || "Client",
+          type: lockEntityType,
+        }
+      : null;
+  const canAssignJob =
+    enableSelection &&
+    isInnerEntityRecords &&
+    Boolean(assignmentEntity) &&
+    hasPermission(permissions, "payments.update.transactions");
+  const canCreateJob = hasPermission(permissions, "payments.create.transactions");
 
   const companyRecordScope = useMemo(() => {
     if (!isInnerEntityRecords || lockEntityType !== "company") {
@@ -1180,12 +1201,39 @@ const TransactionList = ({
                     <FiFileText /> To Invoice
                   </button>
                 )}
+                {canAssignJob && (
+                  <button
+                    type="button"
+                    onClick={() => setAssignJobModalOpen(true)}
+                    disabled={selectedRecordIds.length === 0}
+                    className={clsx(
+                      "inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold transition",
+                      selectedRecordIds.length > 0
+                        ? "border-cyan-300 bg-cyan-50 text-cyan-700 hover:bg-cyan-100 dark:border-cyan-700/40 dark:bg-cyan-900/20 dark:text-cyan-300"
+                        : "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500",
+                    )}
+                  >
+                    <FiBriefcase /> Assign Job ID
+                  </button>
+                )}
                 {selectedRecordIds.length > 0 && (
                   <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                     {selectedRecordIds.length} selected
                   </span>
                 )}
               </div>
+              {isAssignJobModalOpen && assignmentEntity && (
+                <AssignJobModal
+                  entity={assignmentEntity}
+                  recordIds={selectedRecordIds}
+                  canCreateJob={canCreateJob}
+                  onClose={() => setAssignJobModalOpen(false)}
+                  onAssigned={() => {
+                    setAssignJobModalOpen(false);
+                    setSelectedRecordIds([]);
+                  }}
+                />
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
