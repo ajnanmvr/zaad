@@ -330,3 +330,81 @@ export async function deleteJob(id: string) {
   const job = await Jobs.findOneAndUpdate({ ...jobKey(id), published: true }, { published: false });
   if (!job) throw new ServiceError("Job not found", 404);
 }
+
+export async function assignJobToRecords(input: any, principal: {
+  userId: string;
+  username?: string;
+  fullname?: string;
+}) {
+  const entityId = String(input?.entityId ?? "").trim();
+  const jobId = String(input?.jobId ?? "").trim().toUpperCase();
+  const recordIds = Array.isArray(input?.recordIds)
+    ? Array.from(new Set<string>(input.recordIds.map((id: unknown) => String(id).trim())))
+    : [];
+
+  if (!mongoose.isValidObjectId(entityId)) {
+    throw new ServiceError("A valid entity is required", 400);
+  }
+  if (!jobId) {
+    throw new ServiceError("Job ID is required", 400);
+  }
+  if (recordIds.length === 0) {
+    throw new ServiceError("Select at least one transaction", 400);
+  }
+  if (recordIds.length > 500) {
+    throw new ServiceError("Select no more than 500 transactions at a time", 400);
+  }
+  if (!recordIds.every((id: string) => mongoose.isValidObjectId(id))) {
+    throw new ServiceError("Invalid transaction selection", 400);
+  }
+
+  const [entity, job] = await Promise.all([
+    Entity.findOne({ _id: entityId, published: true }).select("_id entityType").lean(),
+    Jobs.findOne({ jobId, published: true }).select("jobId entity").lean(),
+  ]);
+  if (!entity) throw new ServiceError("Entity not found", 404);
+  if (!job) throw new ServiceError("Job not found", 404);
+
+  const allowedEntityIds = [entityId];
+  if ((entity as any).entityType === "company") {
+    const employeeIds = await Entity.find({ company: entityId, published: true }).distinct("_id");
+    allowedEntityIds.push(...employeeIds.map((id: any) => String(id)));
+  }
+  const allowedEntityIdSet = new Set(allowedEntityIds);
+  if (!allowedEntityIdSet.has(String((job as any).entity))) {
+    throw new ServiceError("The selected job does not belong to this entity", 400);
+  }
+
+  const records = await Records.find({
+    _id: { $in: recordIds },
+    deletedAt: null,
+  })
+    .select("_id entity")
+    .lean();
+  if (records.length !== recordIds.length) {
+    throw new ServiceError("One or more selected transactions are unavailable", 404);
+  }
+  if (records.some((record: any) => !allowedEntityIdSet.has(String(record.entity)))) {
+    throw new ServiceError("Selected transactions must belong to this entity", 400);
+  }
+
+  const result = await Records.updateMany(
+    { _id: { $in: recordIds }, deletedAt: null },
+    {
+      $set: { jobId },
+      $inc: { __v: 1 },
+      $push: {
+        activityLog: {
+          action: "update",
+          at: new Date(),
+          by: principal.userId,
+          byUsername: principal.username,
+          byFullname: principal.fullname,
+          details: `Assigned Job ID ${jobId}`,
+        },
+      },
+    },
+  );
+
+  return { updatedCount: result.modifiedCount };
+}
